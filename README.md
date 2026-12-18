@@ -2,7 +2,7 @@
 
 Claude applies your InDesign template's styles to a Word manuscript and flags paragraphs for review.
 
-This is a working sample: a set of instructions for Claude (`skill/SKILL.md`) and a small local MCP server that drives InDesign on Windows. It is not a finished product. In my test on 208 paragraphs, neither version met all the limits I had set, so check the output before you use it.
+This is a working sample: a set of instructions for Claude (`skills/assign-indesign-styles/SKILL.md`) and a small local MCP server that drives InDesign on Windows. It is not a finished product. In my test on 208 paragraphs, neither version met all the limits I had set, so check the output before you use it.
 
 Step-by-step guide: https://www.linguist-coder.com/2026/12/connect-claude-to-indesign-word-styles.html
 
@@ -48,6 +48,18 @@ InDesign works in a copy of the template. Leave that window alone until the run 
 
 `environment.json`, `job.json`, `mcp.json` and `instructions.md` record the settings of the run.
 
+## Use it as a Claude Code plugin
+
+You can also install it as a plugin and ask for a run in a normal Claude Code session. You need [uv](https://docs.astral.sh/uv/) as well (`winget install astral-sh.uv`). The first start installs the Python packages, which takes a few seconds. In Claude Code, type:
+
+```
+/plugin install indesign-word-style-agent --marketplace linguist-coder/idml-precheck
+```
+
+Then ask, for example: "Apply the styles of C:\Jobs\template.indd to C:\Jobs\manuscript.docx and put the result in C:\Jobs\styled." Name a folder that does not exist yet. You get the same output folder as with `run.py`. The same privacy note applies. Ask for no page images if you do not want them sent.
+
+In a plugin session, Claude also has your other tools and settings. `run.py` starts Claude with this server only, so use `run.py` when you want runs that are easy to compare.
+
 ## Word import settings
 
 The agent reads InDesign's Word import settings, stops if they would get in the way, and never changes them. If it stops, open a blank document, choose **File > Place** with **Show Import Options** on, pick the example Word file, and select:
@@ -85,7 +97,7 @@ The code here has changed since that test: one more way to start it (`run.py`), 
 
 ## Change it for your template
 
-Edit `skill/SKILL.md`. It holds the rules for choosing a style and for when to flag. If your template has styles that are easy to mix up, say in plain words what each one is for.
+Edit `skills/assign-indesign-styles/SKILL.md`. It holds the rules for choosing a style and for when to flag. If your template has styles that are easy to mix up, say in plain words what each one is for.
 
 To score a run, write an answer key like the one in `examples/lamp-guide` and run:
 

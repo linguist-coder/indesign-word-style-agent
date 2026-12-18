@@ -1,7 +1,10 @@
 """MCP server for one style-assignment run. stdio only.
 
-The job comes from STYLE_AGENT_JOB (path to a JSON file): template, docx, out_dir.
-The agent never passes a path, so these tools cannot open anything else, such as an answer key.
+Two ways to start it:
+- run.py sets STYLE_AGENT_JOB (path to a JSON file): template, docx, out_dir. The agent never
+  passes a path, so these tools cannot open anything else, such as an answer key.
+- As a Claude Code plugin, without STYLE_AGENT_JOB. The agent passes the template, the Word file
+  and a new output folder to start_run, and the run uses those until finish_run.
 """
 import json
 import os
@@ -17,8 +20,9 @@ import checks  # noqa: E402
 import docx_facts  # noqa: E402
 import indesign  # noqa: E402
 
-JOB = json.loads(Path(os.environ["STYLE_AGENT_JOB"]).read_text(encoding="utf-8"))
-OUT = Path(JOB["out_dir"])
+FIXED_JOB = "STYLE_AGENT_JOB" in os.environ
+JOB = json.loads(Path(os.environ["STYLE_AGENT_JOB"]).read_text(encoding="utf-8")) if FIXED_JOB else {}
+OUT = Path(JOB["out_dir"]) if FIXED_JOB else None
 USE_IMAGES = bool(JOB.get("allow_page_images", True))
 STATE = {}
 
@@ -26,6 +30,8 @@ server = MCPServer("style-agent")
 
 
 def log(event, **data):
+    if OUT is None:
+        return
     OUT.mkdir(parents=True, exist_ok=True)
     row = {"at": datetime.now().isoformat(timespec="seconds"), "event": event, **data}
     with (OUT / "log.jsonl").open("a", encoding="utf-8") as f:
@@ -44,11 +50,35 @@ def snapshot_env():
     return env
 
 
+def _set_job(template, word, out_dir, page_images):
+    """Plugin use: take the files from the agent, check them, and fix them for this run."""
+    global OUT, USE_IMAGES
+    if FIXED_JOB:
+        if template or word or out_dir:
+            raise ToolError("This run's files are already set. Call start_run without arguments.")
+        return
+    if not (template and word and out_dir):
+        raise ToolError("Pass template (.indd or .idml), word (.docx) and out_dir (a folder that does not exist yet).")
+    t, w, o = (Path(x).expanduser().resolve() for x in (template, word, out_dir))
+    for path, kinds in ((t, (".indd", ".idml")), (w, (".docx",))):
+        if not path.is_file() or path.suffix.lower() not in kinds:
+            raise ToolError(f"Not a {' or '.join(kinds)} file: {path}")
+    if o.exists():
+        raise ToolError(f"The output folder already exists: {o}. Use a new folder for every run.")
+    JOB.clear()
+    JOB.update(template=str(t), docx=str(w), out_dir=str(o), doc=w.stem, allow_page_images=page_images)
+    OUT, USE_IMAGES = o, page_images
+
+
 @server.tool()
-def start_run() -> dict:
-    """Check the import settings, copy the template, place the Word file. Call once, first."""
+def start_run(template: str = "", word: str = "", out_dir: str = "", page_images: bool = True) -> dict:
+    """Check the import settings, copy the template, place the Word file. Call once, first.
+    In a run started by run.py, call it without arguments. Otherwise pass the InDesign template
+    (.indd or .idml), the Word file (.docx) and a new output folder; page_images=false keeps
+    page images out of the run. The template and the Word file are not changed."""
     if "doc_id" in STATE:
         raise ToolError("This run has already started.")
+    _set_job(template, word, out_dir, page_images)
     OUT.mkdir(parents=True, exist_ok=True)
     env = snapshot_env()
     if env["remove_formatting"] is not False:
@@ -223,6 +253,9 @@ if USE_IMAGES:
     @server.tool()
     def render_pages(pages: list[int]) -> list:
         """Export the given pages as images and return them to look at."""
+        if not USE_IMAGES:
+            raise ToolError("Page images are turned off for this run.")
+        doc_args()
         folder = OUT / "pages"
         folder.mkdir(exist_ok=True)
         reply = indesign.call("render", dpi=72, out_dir=folder.as_posix(), **doc_args())
@@ -249,8 +282,14 @@ def finish_run(summary: str) -> dict:
     (OUT / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
     log("finished", flagged=len(STATE["flags"]), issues=check_result["issue_count"])
     STATE.clear()
-    return {"paragraphs": len(paragraphs), "flagged": sum(p["flagged"] for p in paragraphs),
-            "issues_left": check_result["issue_count"]}
+    reply = {"paragraphs": len(paragraphs), "flagged": sum(p["flagged"] for p in paragraphs),
+             "issues_left": check_result["issue_count"]}
+    if not FIXED_JOB:  # run.py writes these itself
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+        from run import write_review
+        write_review(result, OUT / "review.txt")
+        reply.update(document=str(OUT / "run.indd"), review_list=str(OUT / "review.txt"))
+    return reply
 
 
 def _emphasis(font_style):

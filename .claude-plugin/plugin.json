@@ -1,0 +1,15 @@
+{
+  "name": "indesign-word-style-agent",
+  "displayName": "InDesign Word Style Agent",
+  "version": "1.1.0",
+  "description": "Claude applies your InDesign template's paragraph and character styles to a placed Word file, checks the result and flags paragraphs for review. Windows, InDesign must be running.",
+  "author": {
+    "name": "Linguist Coder",
+    "url": "https://www.linguist-coder.com/"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/linguist-coder/indesign-word-style-agent",
+  "repository": "https://github.com/linguist-coder/indesign-word-style-agent",
+  "documentationUrl": "https://www.linguist-coder.com/2026/12/connect-claude-to-indesign-word-styles.html",
+  "keywords": ["indesign", "word", "styles", "dtp", "mcp"]
+}

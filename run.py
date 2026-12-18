@@ -21,7 +21,7 @@ TASK = ("Assign the template's styles to the placed Word file by following your 
 
 
 def instructions():
-    return re.sub(r"\A---.*?---\s*", "", (ROOT / "skill" / "SKILL.md").read_text(encoding="utf-8"), flags=re.S)
+    return re.sub(r"\A---.*?---\s*", "", (ROOT / "skills" / "assign-indesign-styles" / "SKILL.md").read_text(encoding="utf-8"), flags=re.S)
 
 
 ISSUES = {

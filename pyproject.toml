@@ -1,0 +1,9 @@
+[project]
+name = "indesign-word-style-agent"
+version = "1.1.0"
+description = "Claude applies an InDesign template's styles to a Word file (local MCP server, Windows)"
+requires-python = ">=3.10"
+dependencies = ["mcp==2.3.0", "pywin32==312"]
+
+[tool.uv]
+package = false

@@ -21,7 +21,7 @@ Flag a paragraph only when you can name another template style that could reason
 
 ## Steps
 
-1. Call `start_run`. If it stops, report why and end. Do not try to change settings.
+1. Call `start_run`. If the user named the files, pass `template`, `word` and `out_dir` (a new folder; suggest one next to the Word file if they did not name one), and `page_images: false` if they do not want page images sent. In a run started by `run.py`, call it without arguments. If it stops, report why and end. Do not try to change settings.
 2. Read `template_paragraph_styles` and `template_character_styles`. Work out what each style is for from its name and definition.
 3. Call `read_paragraphs` until `next_first` is null. It returns 25 paragraphs per call.
 4. Read the whole document before assigning anything. Decide each paragraph from all of its evidence: Word style name and base style, outline level, Word list data, font, size, weight, length, position, neighbors, and meaning. A Word style name is evidence, and it can be wrong.
